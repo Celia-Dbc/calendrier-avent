@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendrier de l'avent</title>
+<style>
+  :root {
+    --ink: #493d42;
+    --paper: #fffaf3;
+    --red: #c96f69;
+    --blue: #7195a7;
+    --yellow: #e7b85e;
+    --green: #8ba88a;
+    --shadow: rgba(73,61,66,.16);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(201,111,105,.15), transparent 24%),
+      radial-gradient(circle at 85% 12%, rgba(113,149,167,.18), transparent 28%),
+      radial-gradient(circle at 75% 80%, rgba(231,184,94,.15), transparent 25%),
+      #f7f0e7;
+    min-height: 100vh;
+  }
+
+  header {
+    text-align: center;
+    padding: 34px 18px 24px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: .72rem;
+    opacity: .7;
+  }
+  h1 {
+    margin: 8px 0 4px;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: normal;
+  }
+  .intro {
+    margin: 0 auto;
+    max-width: 620px;
+    font-size: 1rem;
+    line-height: 1.5;
+    opacity: .82;
+  }
+
+  .calendar {
+    width: min(1120px, calc(100% - 28px));
+    margin: 0 auto 50px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 18px;
+  }
+
+  .day-card {
+    position: relative;
+    cursor: pointer;
+    aspect-ratio: 3 / 4.7;
+    min-height: 210px;
+    border: 0;
+    border-radius: 10px 10px 5px 5px;
+    padding: 0;
+    overflow: hidden;
+    background: #efe5d8;
+    box-shadow: 0 5px 15px var(--shadow);
+    transform: rotate(var(--tilt));
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .day-card:hover {
+    transform: rotate(0deg) translateY(-4px);
+    box-shadow: 0 10px 22px rgba(73,61,66,.22);
+  }
+  .day-number {
+    position: absolute;
+    z-index: 3;
+    top: 7px;
+    left: 8px;
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255,250,243,.92);
+    font-weight: bold;
+    font-size: 1.05rem;
+    box-shadow: 0 2px 7px rgba(0,0,0,.1);
+  }
+  .door-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,.18), transparent 25%, rgba(255,255,255,.12)),
+      linear-gradient(180deg, #d8c8b6 0%, #d7b49b 46%, #a77d69 46%, #a77d69 100%);
+  }
+  .placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    padding-bottom: 18px;
+    color: rgba(73,61,66,.72);
+    text-align: center;
+    font-size: .78rem;
+    pointer-events: none;
+  }
+  /* Image du nœud affichée sur les portes non résolues */
+  .ribbon-image {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    height: auto;
+    display: block;
+    pointer-events: none;
+  }
+  .day-card.locked {
+    cursor: not-allowed;
+    filter: saturate(.72);
+  }
+  .day-card.locked:hover {
+    transform: rotate(var(--tilt));
+    box-shadow: 0 5px 15px var(--shadow);
+  }
+  .day-card.locked .door-image {
+    filter: blur(1.2px) saturate(.65);
+  }
+  .lock-overlay {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(53,47,48,.17);
+  }
+  .lock-icon {
+    width: 47px;
+    height: 47px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,250,243,.9);
+    box-shadow: 0 3px 12px rgba(0,0,0,.15);
+    font-size: 1.35rem;
+  }
+  .day-card.solved .ribbon-image { display: none; }
+  .day-card.solved::after {
+    content: "✓";
+    position: absolute;
+    z-index: 7;
+    right: 8px;
+    bottom: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,250,243,.94);
+    color: #527d55;
+    font-weight: bold;
+    box-shadow: 0 2px 7px rgba(0,0,0,.15);
+  }
+  .door-frame {
+    position: absolute;
+    z-index: 2;
+    left: 21%;
+    right: 21%;
+    bottom: 0;
+    height: 67%;
+    border: 7px solid rgba(255,250,243,.55);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    box-shadow: inset 0 0 0 2px rgba(73,61,66,.12), 0 -5px 12px rgba(0,0,0,.08);
+    pointer-events: none;
+  }
+  .door-step {
+    position: absolute;
+    z-index: 3;
+    left: 16%;
+    right: 16%;
+    bottom: 0;
+    height: 8px;
+    background: rgba(255,250,243,.72);
+    box-shadow: 0 -7px 0 rgba(255,250,243,.4);
+    pointer-events: none;
+  }
+  .window-detail {
+    position: absolute;
+    z-index: 2;
+    top: 17%;
+    width: 21%;
+    height: 19%;
+    border: 5px solid rgba(255,250,243,.55);
+    background: rgba(113,149,167,.45);
+    box-shadow: inset 0 0 0 2px rgba(73,61,66,.12);
+    pointer-events: none;
+  }
+  .window-left { left: 8%; }
+  .window-right { right: 8%; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(56,48,49,.52);
+    backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: min(500px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    position: relative;
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    background-image:
+      radial-gradient(circle at 90% 8%, rgba(113,149,167,.12), transparent 30%),
+      radial-gradient(circle at 8% 90%, rgba(201,111,105,.11), transparent 28%);
+  }
+  .close {
+    position: absolute;
+    right: 12px;
+    top: 9px;
+    border: 0;
+    background: transparent;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .modal h2 {
+    margin: 0 0 5px;
+    font-size: 1.65rem;
+    font-weight: normal;
+  }
+  .modal-door {
+    display: none;
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    margin: 8px 0 18px;
+    border-radius: 8px;
+  }
+  .prompt {
+    margin: 0 0 14px;
+    font-size: 1rem;
+  }
+  .code-row {
+    display: flex;
+    gap: 9px;
+  }
+  #codeInput {
+    min-width: 0;
+    flex: 1;
+    padding: 12px 13px;
+    border: 1px solid #c9bcb0;
+    border-radius: 7px;
+    font-size: 1.05rem;
+    color: var(--ink);
+    background: white;
+  }
+  button.action, .hint-btn {
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .98rem;
+  }
+  button.action {
+    background: var(--ink);
+    color: white;
+  }
+  .result {
+    min-height: 28px;
+    margin: 14px 0 6px;
+    line-height: 1.45;
+  }
+  .success { color: #527d55; font-weight: bold; }
+  .error { color: #a54f4b; }
+  .hints {
+    border-top: 1px solid #ddd0c4;
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  .hints-title {
+    display: block;
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: .96rem;
+    font-weight: bold;
+  }
+  .hint-list {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .hint-btn {
+    background: #eadccf;
+    color: var(--ink);
+    font-size: .86rem;
+  }
+  .hint-text {
+    display: none;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    background: rgba(231,184,94,.16);
+    border-radius: 7px;
+    line-height: 1.4;
+    font-size: .9rem;
+  }
+  .hint-text.visible { display: block; }
+
+  .finale {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(231,184,94,.35), transparent 30%),
+      radial-gradient(circle at 80% 30%, rgba(113,149,167,.30), transparent 30%),
+      radial-gradient(circle at 50% 85%, rgba(201,111,105,.25), transparent 35%),
+      #fffaf3;
+    overflow: hidden;
+  }
+  .finale.show { display: flex; }
+  .finale-content {
+    position: relative;
+    z-index: 2;
+    max-width: 650px;
+    animation: appear .8s ease both;
+  }
+  .finale h2 {
+    font-size: clamp(2.2rem, 8vw, 4.5rem);
+    font-weight: normal;
+    margin: 0 0 16px;
+  }
+  .finale p {
+    font-size: clamp(1.05rem, 3vw, 1.35rem);
+    line-height: 1.6;
+    margin: 0;
+  }
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 18px;
+    top: -30px;
+    opacity: .8;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translate3d(var(--x), 110vh, 0) rotate(720deg); }
+  }
+  @keyframes appear {
+    from { opacity: 0; transform: scale(.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @media (max-width: 850px) {
+    .calendar { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 570px) {
+    .calendar { grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .day-card { min-height: 175px; }
+    .day-number { width: 29px; height: 29px; font-size: .9rem; }
+    .modal { padding: 25px 20px; }
+  }
+  @media (max-width: 380px) {
+    .calendar { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">24 jours · 24 façades · 24 énigmes</div>
+  <h1>Calendrier de l'avent : un village aux façades mystérieuses</h1>
+  <p class="intro">Chaque jour, découvre une nouvelle façade, trouve le code correspondant et retire le ruban lorsque la réponse est juste.</p>
+  <p class="eyebrow" id="unlockInfo" style="margin-top:12px"></p>
+</header>
+
+<main class="calendar" id="calendar"></main>
+
+<div class="modal-backdrop" id="backdrop">
+  <section class="modal" role="dialog" aria-modal="true">
+    <button class="close" id="closeBtn" aria-label="Fermer">×</button>
+    <h2 id="modalTitle">Jour 1</h2>
+    <img id="modalDoor" class="modal-door" alt="Porte du jour">
+    <p class="prompt">Entrer le code du jour</p>
+
+    <div class="code-row">
+      <input id="codeInput" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="Code">
+      <button class="action" id="validateBtn">Valider</button>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <div class="hints">
+      <h3 class="hints-title">Indices</h3>
+      <div class="hint-list" id="hintList"></div>
+    </div>
+  </section>
+</div>
+
+<div class="finale" id="finale">
+  <div class="finale-content">
+    <h2>Bravo ! 🎉</h2>
+    <p>C'est la fin du calendrier, j'espère qu'il t'a plu.<br><strong>Joyeux Noël !</strong></p>
+  </div>
+</div>
+
+<script>
+/*
+  ============================
+  PERSONNALISATION DU CALENDRIER
+  ============================
+
+  Pour chaque jour :
+  - code : le code attendu (3, 4 ou 5 chiffres)
+  - image : nom du fichier placé dans le dossier images/
+  - indices : les indices qui apparaissent progressivement
+  - solution : texte affiché lorsque l'on demande la solution
+
+  Exemple :
+  {
+    code: "472",
+    image: "porte-01.png",
+    indices: ["Premier indice...", "Deuxième indice..."],
+    solution: "Le code est 472."
+  }
+
+  Tu peux modifier ces informations directement ici.
+*/
+
+const days = [
+  // JOUR 01
+  {
+    code: "3178",
+    image: "porte-01.jpg",
+    indices: ["Tout réside dans le placement des cartes transparentes.", "Place chaque carte transparente sur le symbole correspondant, un chiffre doit apparaître dans chaque cadre."],
+    solution: "La solution est 3178."
+  },
+  // JOUR 02
+  {
+    code: "6537",
+    image: "porte-02.png",
+    indices: ["Vois-tu les formes sur la porte ? Et sur les vitraux ?", "Il va falloir compter, uniquement les formes complètes."],
+    solution: "La solution est 6537."
+  },
+  // JOUR 03
+  {
+    code: "712",
+    image: "porte-03.png",
+    indices: ["Les feuilles qui tombent comportent des lettres, où vont-elles ?", "Suis la trajectoire de chaque feuille. Mises côte-à-côte elles forment un nombre."],
+    solution: "La solution est 712."
+  },
+  // JOUR 04
+  {
+    code: "517",
+    image: "porte-04.png",
+    indices: ["Il y a du monde, non ?", "Combien y a t'il de convives ? As-tu remarqué les formes différentes de fenêtres ?"],
+    solution: "La solution est 517."
+  },
+  // JOUR 05
+  {
+    code: "5228",
+    image: "porte-05.png",
+    modalImage: "porte-05-detail.png",
+    indices: ["Quelqu'un a jeté des confettis, les couleurs ne sont pas là pour décorer.", "Relève les lettres des confettis de la même couleur de haut en bas. L'ordre apparaîtra de lui-même."],
+    solution: "La solution est 5228."
+  },
+  // JOUR 06
+  {
+    code: "103",
+    image: "porte-06.png",
+    indices: ["C'est l'heure d'étendre le linge, mais chaque vêtement a sa place attitrée.", "Tout est une question de couleurs ou de motifs, en ligne et en colonnes."],
+    solution: "La solution est 103."
+  },
+  // JOUR 07
+  {
+    code: "8617",
+    image: "porte-07.png",
+    modalImage: "porte-07-detail.png",
+    indices: ["Des briques apparaîssent sur les cartes transparentes, où les retrouve-t-on ?", "Superpose les cartes par rapport aux briques. Des chiffres apparaîssent."],
+    solution: "La solution est 8617."
+  },
+  // JOUR 08
+  {
+    code: "11930",
+    image: "porte-08.png",
+    indices: ["Le tout est de savoir par quelle brique commencer, il doit bien y avoir un indice quelque part.", "Le nom de l'atelier indique qu'il faut commencer par la brique qui porte la lettre O. Ensuite, suis l'itinéraire indiqué selon les points cardinaux."],
+    solution: "La solution est 11930."
+  },
+  // JOUR 09
+  {
+    code: "796823",
+    image: "porte-09.png",
+    indices: ["Ces balcons renferment des secrets, observe-bien.", "Pour trouver l'ordre, les flèches devraient aider. On doit terminer par la fenêtre sans flèche."],
+    solution: "La solution est 796823."
+  },
+  // JOUR 10
+  {
+    code: "648",
+    image: "porte-10.png",
+    indices: ["Les coordonnées indiquent un itinéraire, imagine que les cases traversées sont cochées, que montrent-elles ?", "Le "/" dans la dernière série d'informations signifie qu'il faut arrêter l'itinéraire et le reprendre plus loin."],
+    solution: "La solution est 648."
+  },
+  // JOUR 11
+  {
+    code: "92207",
+    image: "porte-11.png",
+    indices: ["Qui a t'il de caché dans ces bulles de paroles ?", "Lis les bulles à haute voix, des chiffres seront prononcés. Pour connaître l'ordre, occupe-toi du chat."],
+    solution: "La solution est 92207."
+  },
+  // JOUR 12
+  {
+    code: "2843",
+    image: "porte-12.png",
+    indices: ["Le signe "+" entre les carrés pleins et/ou vides indiquent qu'il faut superposer les quadrillages. Prends une feuille et un crayon si besoin.", " Il faut effectuer 2 superpositions, d'abord avec le numéro 1 puis le numéro 2, 2 chiffres apparaîssent à chaque fois dans les cadres noirs."],
+    solution: "La solution est 2843."
+  },
+  // JOUR 13
+  {
+    code: "7835",
+    image: "porte-13.png",
+    indices: ["Il est temps d'ouvrir les volets et fenêtres, non ?", "Ouvre les parties transparentes en les plaçant sur les volets, les post-its dessinent des chiffres sur les barres des volets."],
+    solution: "La solution est 7835."
+  },
+  // JOUR 14
+  {
+    code: "8503",
+    image: "porte-14.png",
+    indices: ["As-tu bien observé tout ce que tu as enlevé ?", "Le toit du précédent immeuble possèdent des gouttières à faire coincider avec le dessin de la façade. Il n'y a plus qu'a suivre chaque gouttière pour trouver le CODE."],
+    solution: "La solution est 8503."
+  },
+  // JOUR 15
+  {
+    code: "86542",
+    image: "porte-15.png",
+    indices: ["Vois-tu des éléments particuliers dans cette image ?", "Des chiffres sont cachés, les tirets indiquent qu'il faut en trouver 5, l'ordre est donné par les pierres autour de la porte."],
+    solution: "La solution est 86542."
+  },
+  // JOUR 16
+  {
+    code: "509",
+    image: "porte-16.png",
+    indices: ["Pars à la chasse aux couleurs. Seulement 2 trous en même temps.", "Place la palette sur la façade pour remplir les trous avec les bonnes couleurs. Vois-tu les différents nombres de points au milieu des ellipses ?"],
+    solution:"La solution est 509."
+  },
+  // JOUR 17
+  {
+    code: "8364",
+    image: "porte-17.png",
+    indices: ["Ouvre les yeux, chaque détail peut être important.", "Compte chacun des éléments donnés sur la porte. D'abord les livres, puis les cadres, les fruits (somme des pommes et bananes) et enfin tous les luminaires."],
+    solution: "La solution est 8364."
+  },
+  // JOUR 18
+  {
+    code: "9874",
+    image: "porte-18.png",
+    indices: ["Chaque chat blanc a son homologue de couleur noire, que se passe-t'il si on superpose leurs queues ? ", "Pour trouver l'ordre, observe bien les chats blancs."],
+    solution: "La solution est 9874."
+  },
+  // JOUR 19
+  {
+    code: "713268",
+    image: "porte-19.png",
+    modalImage: "porte-19-detail.png",
+    indices: ["Chaque voisin a disposé une plante sur son rebord de fenêtre, suis les indications pour les placer correctement.", " Un des cactus peut être placé avec certitude, lequel. Ensuite, il n'y a plus qu'à dérouler les informations en imaginant les différentes possibilités."],
+    solution: "La solution est 713268."
+  },
+  // JOUR 20
+  {
+    code: "5936",
+    image: "porte-20.png",
+    indices: ["As-tu remarqué que des lettres sont soulignées sur ces panneaux ?", " Relève les lettres par couleurs, ce sont des anagrammes de chiffres."],
+    solution: "La solution est 5936."
+  },
+  // JOUR 21
+  {
+    code: "3028",
+    image: "porte-21.png",
+    modalImage: "porte-21-detail.png",
+    indices: ["Qui a déplacé les paillassons ? Observe l'enironnement pour déterminer l'emplacement de chaque tapis.", "Une fois les tapis à leurs places, des chiffres sortent du lot. Il n'y a plus qu'à suivre l'indication sur la porte."],
+    solution: "La solution est 3028."
+  },
+  // JOUR 22
+  {
+    code: "1398",
+    image: "porte-22.png",
+    indices: [" Les flocons se ressemblent mais attention à ne pas les confondre.", " Remplace les flocons par le chiffre ou le signe d'opération correspondant. Les 2 équation donnent 2 nombres qui forment le code du jour."],
+    solution: "La solution est 1398."
+  },
+  // JOUR 23
+  {
+    code: "1047",
+    image: "porte-23.png",
+    modalImage: "porte-23-detail.png",
+    indices: ["La factrice a du courrier pour chaque habitant, observe bien les caractéristiques des boites aux lettres pour associer chaque lettre ou paquet à son propriétaire. ", "Une fois la distribution faite, l'ordre est important, où peut-on trouver des numéros ? Le messsage trouvé permet de constituer le code."],
+    solution: "La solution est 1047."
+  },
+  // JOUR 24
+  {
+    code: "354721",
+    image: "porte-24.png",
+    indices: ["Ces guirlandes ne sont pas fixes, il doit bien y avoir une raison. Comment sont formés ces étranges symboles ?", "En manipulant les guirlandes, les couleurs atteignent les symboles, ce sont des chiffres avec leur symétrie. Chaque couleur est donc associée à un chiffre. S'il te manque l'ordre de ces chiffres, observe encore le dessin."],
+    solution: "La solution est 354721."
+  }
+];
+
+const calendar = document.getElementById("calendar");
+const backdrop = document.getElementById("backdrop");
+const closeBtn = document.getElementById("closeBtn");
+const modalTitle = document.getElementById("modalTitle");
+const modalDoor = document.getElementById("modalDoor");
+const codeInput = document.getElementById("codeInput");
+const validateBtn = document.getElementById("validateBtn");
+const result = document.getElementById("result");
+const hintList = document.getElementById("hintList");
+const finale = document.getElementById("finale");
+
+let currentDay = null;
+
+function getUnlockedDay() {
+  // Pendant le mois de décembre, les jours s'ouvrent au fil du calendrier.
+  // Le reste de l'année, tout est accessible pour permettre les tests.
+  const now = new Date();
+  if (now.getMonth() !== 11) return 24;
+  return Math.min(24, Math.max(1, now.getDate()));
+}
+
+const unlockedDay = getUnlockedDay();
+document.getElementById("unlockInfo").textContent =
+  unlockedDay === 24 && new Date().getMonth() !== 11
+    ? "Mode test : les 24 façades sont accessibles."
+    : `Aujourd'hui, tu peux ouvrir jusqu'au jour ${unlockedDay}.`;
+
+const solved = JSON.parse(localStorage.getItem("facadesSolved") || "[]");
+
+days.forEach((day, index) => {
+  const number = index + 1;
+  const locked = number > unlockedDay;
+  const card = document.createElement("button");
+  card.className = "day-card " + (locked ? "locked" : "unlocked");
+  if (solved.includes(number)) card.classList.add("solved");
+  card.style.setProperty("--tilt", `${[-1.1, .6, -.5, .8, -0.7, .4][index % 6]}deg`);
+  card.setAttribute("aria-label", locked ? `Jour ${number}, verrouillé` : `Jour ${number}`);
+
+  const img = document.createElement("img");
+  img.className = "door-image";
+  img.src = `images/${day.image}`;
+  img.alt = `Porte du jour ${number}`;
+  img.onerror = () => { img.style.display = "none"; };
+
+  
+
+const numberEl = document.createElement("span");
+numberEl.className = "day-number";
+numberEl.textContent = number;
+
+const ribbon = document.createElement("img");
+ribbon.className = "ribbon-image";
+ribbon.src = "images/noeud.png";
+ribbon.alt = "Nœud indiquant une énigme non résolue";
+ribbon.onerror = () => { ribbon.style.display = "none"; };
+
+card.append(img, numberEl, ribbon);
+
+
+
+
+  if (locked) {
+    const overlay = document.createElement("span");
+    overlay.className = "lock-overlay";
+    overlay.innerHTML = '<span class="lock-icon">🔒</span>';
+    card.appendChild(overlay);
+  }
+
+  card.addEventListener("click", () => {
+    if (locked) return;
+    openDay(number);
+  });
+  calendar.appendChild(card);
+});
+
+function openDay(number) {
+  currentDay = number;
+  const day = days[number - 1];
+
+  modalTitle.textContent = `Jour ${number}`;
+  modalDoor.src = `images/${day.modalImage || day.image}`;
+  modalDoor.style.display = "block";
+  modalDoor.onerror = () => { modalDoor.style.display = "none"; };
+
+  codeInput.value = "";
+  result.textContent = "";
+  result.className = "result";
+  hintList.innerHTML = "";
+
+  const revealBtn = document.createElement("button");
+  revealBtn.className = "hint-btn";
+  revealBtn.textContent = "Afficher l'indice 1";
+  revealBtn.addEventListener("click", revealNextHint);
+  hintList.appendChild(revealBtn);
+
+  backdrop.classList.add("open");
+  setTimeout(() => codeInput.focus(), 100);
+}
+
+function revealNextHint() {
+  const day = days[currentDay - 1];
+  // On compte les indices déjà affichés, et non les boutons cliqués.
+  const shown = hintList.querySelectorAll(".hint-text.visible").length;
+
+  if (shown < day.indices.length) {
+    const text = document.createElement("p");
+    text.className = "hint-text visible";
+    text.textContent = day.indices[shown];
+    hintList.insertBefore(text, hintList.lastElementChild);
+
+    const btn = hintList.querySelector(".hint-btn");
+    btn.textContent = shown + 1 < day.indices.length
+      ? `Afficher l'indice ${shown + 2}`
+      : "Afficher la solution";
+  } else {
+    const solution = document.createElement("p");
+    solution.className = "hint-text visible";
+    solution.textContent = day.solution;
+    hintList.appendChild(solution);
+    hintList.querySelectorAll(".hint-btn").forEach(b => b.remove());
+  }
+}
+
+function validate() {
+  const day = days[currentDay - 1];
+  const entered = codeInput.value.trim();
+
+  if (entered === day.code) {
+    result.className = "result success";
+    result.textContent = currentDay === 24
+      ? "Bravo !"
+      : `Bravo ! Tu peux enlever le ruban du jour ${currentDay}.`;
+
+    if (!solved.includes(currentDay)) {
+      solved.push(currentDay);
+      localStorage.setItem("facadesSolved", JSON.stringify(solved));
+      const cards = document.querySelectorAll(".day-card");
+      cards[currentDay - 1]?.classList.add("solved");
+    }
+
+    if (currentDay === 24) {
+      setTimeout(() => {
+        backdrop.classList.remove("open");
+        showFinale();
+      }, 900);
+    }
+  } else {
+    result.className = "result error";
+    result.textContent = "Ce n'est pas le bon code, cherche encore";
+  }
+}
+
+function showFinale() {
+  finale.classList.add("show");
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("span");
+    c.className = "confetti";
+    c.style.left = `${Math.random() * 100}%`;
+    c.style.setProperty("--x", `${(Math.random() - .5) * 300}px`);
+    c.style.animationDuration = `${3 + Math.random() * 4}s`;
+    c.style.animationDelay = `${Math.random() * 1.5}s`;
+    c.style.background = ["#c96f69","#7195a7","#e7b85e","#8ba88a","#8f7890"][i % 5];
+    c.style.transform = `rotate(${Math.random()*360}deg)`;
+    finale.appendChild(c);
+  }
+}
+
+validateBtn.addEventListener("click", validate);
+codeInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") validate();
+});
+closeBtn.addEventListener("click", () => backdrop.classList.remove("open"));
+backdrop.addEventListener("click", e => {
+  if (e.target === backdrop) backdrop.classList.remove("open");
+});
+</script>
+</body>
+</html>
